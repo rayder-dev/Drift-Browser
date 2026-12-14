@@ -9,6 +9,7 @@
     "url": "https://github.com/rayder-dev"
   },
   "type": "module",
+  "repository": "github:rayder-dev/drift-browser",
   "main": "dist-electron/main.cjs",
   "scripts": {
     "electron:check": "tsc -p tsconfig.electron.json",
