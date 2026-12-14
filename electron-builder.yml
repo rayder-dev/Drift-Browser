@@ -32,6 +32,7 @@ nsis:
 linux:
   icon: electron/assets/icons/drift-256.png
   category: Network;WebBrowser
+  maintainer: rayder-dev <rayder-dev@users.noreply.github.com>
   target:
     - AppImage
     - deb
