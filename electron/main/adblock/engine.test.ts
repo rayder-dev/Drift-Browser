@@ -57,6 +57,14 @@ describe("statistics are bounded", () => {
 });
 
 describe("cosmetic", () => {
+  it("lets the next video take the place of a hidden ad card on YouTube's home page", () => {
+    const e = engineWith(loadBundledRules(path.resolve("electron/assets/adblock")).trusted);
+    const { css } = e.pageResources("https://www.youtube.com/");
+    expect(css).toContain("grid-auto-flow: row dense");
+    expect(css).toContain("repeat(var(--ytd-rich-grid-items-per-row, 3), minmax(0, 1fr))");
+    expect(css).toContain("grid-column: 1 / -1");
+    expect(e.pageResources("https://example.com/").css).not.toContain("row dense");
+  });
   it("hides by CSS, folds style actions into CSS and leaves the text filter for the interpreter", () => {
     const e = engineWith();
     const plain = e.pageResources("https://other.test/");
