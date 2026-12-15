@@ -52,6 +52,7 @@ export function backgroundScriptWrapper(pluginId: string, scriptBody: string): s
       remove: function(url) { return invoke("plugin_history_remove", { url: url }); }
     },
     runtime: {
+      sendToPages: function(message) { return invoke("plugin_send_to_pages", { message: message }); },
       onMessage: function(handler) { window.__driftMessageHandler = handler; },
       onCommand: function(handler) { window.__driftCommandHandler = handler; },
       onPageMessage: function(handler) { window.__driftPageMessageHandler = handler; }
@@ -96,20 +97,25 @@ ${scriptBody}
 })();`;
 }
 
+// The key is an argument of a strict function, and the plugin's own code is a separate function: a page function that the
+// plugin calls can walk back through its callers and read their text, and must not find the key there.
 export function contentScriptWrapper(pluginId: string, scriptBody: string, nonce: string): string {
-  const id = JSON.stringify(pluginId);
-  const n = JSON.stringify(nonce);
-  return `(function(driftPlugin, PLUGIN_ID){
-  try {
-${scriptBody}
-  } catch (e) {
-    console.error("[drift-plugin:" + PLUGIN_ID + "]", e);
-  }
-})({
-  runtime: {
-    sendMessage: function(message) {
-      return window.__DRIFT__.core.invoke("plugin:page-bridge|plugin_bridge_send", { pluginId: ${id}, message: message, nonce: ${n} });
+  return `(function(id, nonce, core, body){
+  "use strict";
+  var driftPlugin = {
+    runtime: {
+      sendMessage: function(message) {
+        return core.invoke("plugin:page-bridge|plugin_bridge_send", { pluginId: id, message: message, nonce: nonce });
+      },
+      onMessage: function(handler) { core.listen(nonce, handler); }
     }
+  };
+  try {
+    body(driftPlugin, id);
+  } catch (e) {
+    console.error("[drift-plugin:" + id + "]", e);
   }
-}, ${id});`;
+})(${JSON.stringify(pluginId)}, ${JSON.stringify(nonce)}, window.__DRIFT__.core, function(driftPlugin, PLUGIN_ID){
+${scriptBody}
+});`;
 }

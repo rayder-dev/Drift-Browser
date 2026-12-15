@@ -151,7 +151,7 @@ export function isCompatibleWith(manifest: PluginManifest, appVersion: string): 
   return !!m && !!a && compare(a, m) >= 0;
 }
 
-function splitPattern(pattern: string): [string, string, string] | null {
+export function splitPattern(pattern: string): [string, string, string] | null {
   const at = pattern.indexOf("://");
   if (at < 0) return null;
   const scheme = pattern.slice(0, at);

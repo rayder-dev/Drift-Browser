@@ -157,7 +157,11 @@ export function registerPluginCommands(engine: BrowserEngine, deps: PluginDeps):
   };
 
   const host = new PluginHost(engine, store, ui, services, deps.backgroundPreload);
-  const changed = () => engine.broadcast("plugin-ui-changed", null);
+  const changed = () => {
+    // Scripts that run before the page are part of what each tab puts into a new document.
+    engine.scripts.refresh();
+    engine.broadcast("plugin-ui-changed", null);
+  };
 
   const closeBackground = (id: string) => {
     host.close(id);

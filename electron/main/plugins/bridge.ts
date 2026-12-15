@@ -67,6 +67,10 @@ export class ContentScriptNonces {
     return nonce;
   }
 
+  of(tabId: string, pluginId: string): string | undefined {
+    return this.byTab.get(tabId)?.get(pluginId);
+  }
+
   verify(tabId: string, pluginId: string, candidate: string): boolean {
     const expected = this.byTab.get(tabId)?.get(pluginId);
     if (!expected || expected.length !== candidate.length) return false;

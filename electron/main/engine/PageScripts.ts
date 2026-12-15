@@ -24,6 +24,9 @@ export interface PageCaller {
 }
 
 export const prelude = (secret: string): string => `(function () {
+  // Strict, so that page code running inside one of these calls (a replaced Promise, a message handler) cannot read
+  // their arguments, where the keys are.
+  "use strict";
   if (window.__driftBridgeReady) return;
   var secret = ${JSON.stringify(secret)};
   var send = window.__driftReport;
@@ -83,6 +86,25 @@ export const prelude = (secret: string): string => `(function () {
     },
     enumerable: false,
   });
+  // Messages from a plugin's background to its own content script, under the key only that script was given.
+  var listeners = makeBare(null);
+  var listen = function (key, handler) {
+    if (typeof key !== "string" || typeof handler !== "function") return;
+    var own = listeners[key] || (listeners[key] = []);
+    own[own.length] = handler;
+  };
+  Object.defineProperty(window, "__driftPush", {
+    value: function (keys, value, key) {
+      if (key !== secret) return;
+      for (var i = 0; i < keys.length; i++) {
+        var own = listeners[keys[i]] || [];
+        for (var j = 0; j < own.length; j++) {
+          try { own[j](value); } catch (e) { console.error("[drift-plugin]", e); }
+        }
+      }
+    },
+    enumerable: false,
+  });
   Object.defineProperty(window, "__driftBridgeReady", { value: true, enumerable: false });
   // Electron does not support prompt(): it throws, which breaks the page. A refusal (null, as if the
   // person cancelled) lets the page carry on. alert() and confirm() are taken over by the browser.
@@ -91,7 +113,7 @@ export const prelude = (secret: string): string => `(function () {
   } catch (e) {}
   // Frozen, and not to be redefined: a page that could replace or wrap invoke would see the key a plugin's content
   // script sends with its messages (it is called through here), and could then speak for that script.
-  var bridge = Object.freeze({ core: Object.freeze({ invoke: invoke }) });
+  var bridge = Object.freeze({ core: Object.freeze({ invoke: invoke, listen: listen }) });
   Object.defineProperty(window, "__DRIFT__", { value: bridge, enumerable: false, configurable: false, writable: false });
 })();`;
 
@@ -181,6 +203,14 @@ export class PageScripts {
       return source ? [`/* ${p.name} */\n${source}`] : [];
     });
     return [prelude(secret), ...sources].join("\n;\n");
+  }
+
+  // Hands a value to the listeners a tab's content scripts registered under these keys.
+  push(wc: WebContents, keys: string[], value: unknown): void {
+    const entry = this.installed.get(wc);
+    if (!entry || keys.length === 0 || wc.isDestroyed() || !wc.debugger.isAttached()) return;
+    const expression = `window.__driftPush && window.__driftPush(${JSON.stringify(keys)}, ${JSON.stringify(value ?? null)}, ${JSON.stringify(entry.secret)})`;
+    void wc.debugger.sendCommand("Runtime.evaluate", { expression }).catch(() => undefined);
   }
 
   refresh(): void {

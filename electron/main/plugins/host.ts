@@ -3,8 +3,9 @@ import fs from "node:fs";
 import type { BrowserEngine } from "../engine/BrowserEngine";
 import { isNavigable, isWebContent } from "../lib/urlPolicy";
 import { ContentScriptNonces, PendingRequests, REPLY_TIMEOUT_MS } from "./bridge";
+import { earlyScriptSource, runsEarly, type EarlyScript } from "./earlyScripts";
 import { urlMatchesPattern, type PluginPermission } from "./manifest";
-import type { PluginsStore } from "./store";
+import type { InstalledPlugin, PluginsStore } from "./store";
 import { CHROME_OWNER, PluginUiState, type PaletteItem } from "./ui";
 import { backgroundScriptWrapper, contentScriptWrapper } from "./wrappers";
 
@@ -15,6 +16,7 @@ const RESTART_STABLE_MS = 60_000;
 const IDLE_SLEEP_MS = 3 * 60_000;
 const IDLE_SWEEP_MS = 30_000;
 const READY_WAIT_MS = 5000;
+const COMMIT_WAIT_MS = 250;
 const MAX_OPEN_TABS = 200;
 const MAX_SNAPSHOT_TABS = 500;
 const MAX_MESSAGE_BYTES = 1024 * 1024;
@@ -135,6 +137,9 @@ export function sanitizeOpen(rawTabs: unknown, rawGroups: unknown): { tabs: Open
 export class PluginHost {
   readonly pending = new PendingRequests();
   readonly nonces = new ContentScriptNonces();
+  // For scripts that run before the page: they are part of what a tab puts into every new document, so one key serves
+  // the tab for as long as it lives.
+  private readonly earlyNonces = new ContentScriptNonces();
   private readonly views = new Map<string, WebContentsView>();
   private readonly pluginOf = new Map<number, string>();
 
@@ -166,7 +171,9 @@ export class PluginHost {
       fresh.delete(tabId);
       this.ui.forgetTab(tabId);
       this.nonces.clear(tabId);
+      this.earlyNonces.clear(tabId);
     });
+    this.engine.scripts.provide("plugins", (ctx) => (ctx.incognito ? null : this.earlySource(ctx.tabId)));
     this.engine.scripts.handle("plugin_bridge_send", (ctx, args, caller) => this.fromContentScript(ctx.tabId, args, caller.isTop));
     setInterval(() => this.sleepIdle(), IDLE_SWEEP_MS).unref();
   }
@@ -314,21 +321,63 @@ export class PluginHost {
   private async fromContentScript(tabId: string, args: Record<string, unknown>, isTop: boolean): Promise<unknown> {
     if (!isTop) throw new Error("plugin messaging is only available to a content script");
     const pluginId = str(args.pluginId, 64);
-    if (!this.nonces.verify(tabId, pluginId, typeof args.nonce === "string" ? args.nonce : "")) {
+    const nonce = typeof args.nonce === "string" ? args.nonce : "";
+    if (!this.nonces.verify(tabId, pluginId, nonce) && !this.earlyNonces.verify(tabId, pluginId, nonce)) {
       throw new Error("plugin messaging is only available to a content script");
     }
     const plugin = this.store.get(pluginId);
     if (!plugin?.enabled) throw new Error("plugin not installed or not enabled");
-    const tab = this.engine.tabs.get(tabId);
-    const url = tab?.url;
-    if (!tab || !url) throw new Error("tab not found");
-    if (tab.incognito) throw new Error("not available in a private tab");
-    if (!isWebContent(url)) throw new Error("plugin messaging is only available to web content");
-    if (!plugin.manifest.contentScripts.some((cs) => cs.matches.some((p) => urlMatchesPattern(url, p)))) {
-      throw new Error("plugin has no content script registered for this tab");
-    }
+    // A script that runs before the page can speak before the tab is known to have arrived at the new address.
+    if (!this.runsIn(plugin, tabId)) await new Promise((resolve) => setTimeout(resolve, COMMIT_WAIT_MS));
+    if (!this.runsIn(plugin, tabId)) throw new Error("plugin has no content script registered for this tab");
     if (JSON.stringify(args.message ?? null).length > MAX_MESSAGE_BYTES) throw new Error("message is too large");
     return this.ask(pluginId, "plugin-message", { tabId, message: args.message ?? null });
+  }
+
+  private runsIn(plugin: InstalledPlugin, tabId: string): boolean {
+    const tab = this.engine.tabs.get(tabId);
+    const url = tab?.url;
+    if (!tab || !url || tab.incognito || !isWebContent(url)) return false;
+    return plugin.manifest.contentScripts.some((cs) => cs.matches.some((p) => urlMatchesPattern(url, p)));
+  }
+
+  private sendToPages(plugin: InstalledPlugin, message: unknown): number {
+    if (JSON.stringify(message ?? null).length > MAX_MESSAGE_BYTES) throw new Error("message is too large");
+    const id = plugin.manifest.id;
+    let reached = 0;
+    for (const tab of this.engine.tabs.all()) {
+      const keys = [this.nonces.of(tab.id, id), this.earlyNonces.of(tab.id, id)].filter((k): k is string => k !== undefined);
+      const wc = this.engine.tabs.webContentsOf(tab.id);
+      if (keys.length === 0 || !wc || !this.runsIn(plugin, tab.id)) continue;
+      this.engine.scripts.push(wc, keys, message);
+      reached++;
+    }
+    return reached;
+  }
+
+  private earlySource(tabId: string): string | null {
+    const scripts: EarlyScript[] = [];
+    for (const { manifest } of this.store.enabledPlugins()) {
+      for (const cs of manifest.contentScripts) {
+        if (!runsEarly(manifest, cs)) continue;
+        const nonce = this.earlyNonces.of(tabId, manifest.id) ?? this.earlyNonces.issue(tabId, manifest.id);
+        for (const js of cs.js) {
+          const body = this.readScript(manifest.id, js);
+          if (body !== null) scripts.push({ id: manifest.id, nonce, matches: cs.matches, body });
+        }
+      }
+    }
+    return scripts.length === 0 ? null : earlyScriptSource(scripts);
+  }
+
+  private readScript(pluginId: string, js: string): string | null {
+    const file = this.store.resolveFile(pluginId, js);
+    if (!file) return null;
+    try {
+      return fs.readFileSync(file, "utf8");
+    } catch {
+      return null;
+    }
   }
 
   private injectContentScripts(tabId: string): void {
@@ -342,17 +391,11 @@ export class PluginHost {
     for (const plugin of this.store.enabledPlugins()) {
       let nonce: string | null = null;
       for (const cs of plugin.manifest.contentScripts) {
-        if (!cs.matches.some((p) => urlMatchesPattern(url, p))) continue;
+        if (runsEarly(plugin.manifest, cs) || !cs.matches.some((p) => urlMatchesPattern(url, p))) continue;
         nonce ??= this.nonces.issue(tabId, plugin.manifest.id);
         for (const js of cs.js) {
-          const file = this.store.resolveFile(plugin.manifest.id, js);
-          if (!file) continue;
-          let body: string;
-          try {
-            body = fs.readFileSync(file, "utf8");
-          } catch {
-            continue;
-          }
+          const body = this.readScript(plugin.manifest.id, js);
+          if (body === null) continue;
           void wc.executeJavaScript(contentScriptWrapper(plugin.manifest.id, body, nonce)).catch(() => undefined);
         }
       }
@@ -398,6 +441,10 @@ export class PluginHost {
         this.store.storageSet(pluginId, key, a.value);
         this.engine.broadcast("plugin-storage-changed", { pluginId, key });
         return null;
+      }
+      case "plugin_send_to_pages": {
+        const plugin = this.store.get(pluginId);
+        return plugin?.enabled ? this.sendToPages(plugin, a.message ?? null) : 0;
       }
       case "plugin_bridge_reply":
         if (!this.pending.resolve(pluginId, str(a.requestId, 64), a.response ?? null)) console.debug(`plugin ${pluginId} replied to an unknown or unowned request`);
