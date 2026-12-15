@@ -40,6 +40,25 @@ export function groupByDay(entries: ChangelogEntry[]): ChangelogDay[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-15-extensions",
+    date: "2026-12-15",
+    groups: [
+      {
+        title: N_("Extensions"),
+        items: [
+          N_("An extension's buttons on the toolbar open their panel under the button instead of a new tab."),
+          N_("Extensions update by themselves. One that asks for new permissions waits for you, and the version you have keeps working."),
+          N_("Updating an extension no longer switches it off."),
+          N_("Extensions can change a page before it is shown, and react at once when you change their settings."),
+        ],
+      },
+      {
+        title: N_("Ad blocking"),
+        items: [N_("A hidden ad on YouTube's home page no longer leaves an empty place: the next video takes it.")],
+      },
+    ],
+  },
+  {
     id: "2026-12-11-floating-video",
     date: "2026-12-11",
     groups: [

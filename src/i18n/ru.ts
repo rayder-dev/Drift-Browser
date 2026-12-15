@@ -1759,6 +1759,11 @@ export const RU: Record<string, string> = {
   "Update extensions automatically": "Обновлять расширения автоматически",
   "Once a day. A version that asks for new permissions waits for you.": "Раз в день. Версия, которой нужны новые права, дождётся вашего согласия.",
   "Version {0} needs your permission": "Версии {0} нужно ваше разрешение",
+  "An extension's buttons on the toolbar open their panel under the button instead of a new tab.": "Кнопки расширений на панели открывают окошко под кнопкой, а не новую вкладку.",
+  "Extensions update by themselves. One that asks for new permissions waits for you, and the version you have keeps working.": "Расширения обновляются сами. Если новой версии нужны дополнительные права, она ждёт вашего согласия, а старая продолжает работать.",
+  "Updating an extension no longer switches it off.": "Обновление больше не выключает расширение.",
+  "Extensions can change a page before it is shown, and react at once when you change their settings.": "Расширения могут менять страницу ещё до её показа и сразу реагировать на изменение своих настроек.",
+  "A hidden ad on YouTube's home page no longer leaves an empty place: the next video takes it.": "Спрятанная реклама на главной YouTube больше не оставляет пустое место: его занимает следующее видео.",
   "This extension page is not available.": "Страница этого расширения недоступна.",
   "Extensions can now add a button to the toolbar, entries to the command palette (Ctrl+K) and a page of their own, open and close the tabs they have been shown, and read the stashed tabs the browser kept before. Each of these is a permission you confirm when you enable the extension.": "Расширения теперь могут добавлять кнопку на панель, пункты в палитру команд (Ctrl+K) и собственную страницу, открывать и закрывать показанные им вкладки и читать отложенные вкладки, которые браузер хранил раньше. Каждая из этих возможностей – разрешение, которое вы подтверждаете при включении расширения.",
 };
