@@ -1,7 +1,8 @@
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Download, Languages, PictureInPicture2, Puzzle, Volume2 } from "lucide-react";
-import { hideOverlay, setChromeRaised } from "../../lib/ipcApi";
+import { raiseChrome } from "../../lib/chromeRaised";
+import { hideOverlay } from "../../lib/ipcApi";
 import { useAnyOverlayOpen } from "../../lib/overlayState";
 import { chromeHeightFor } from "../../lib/chromeMetrics";
 import { AnyToolId, ToolId, beginToolDrag, useToolDrag } from "../../lib/toolbarShelf";
@@ -69,7 +70,9 @@ export function ToolShelf({ items, renderTool, renderPluginGlyph, active, direct
       setPlacement(null);
       setOpen(false);
     }
-    function onPanelClick() {
+    function onPanelClick(e: MouseEvent) {
+      // Its popup hangs from a button in this panel: closing the shelf would take the popup with it.
+      if ((e.target as Element).closest('[aria-haspopup="dialog"]')) return;
       openedFromShelfRef.current = true;
       window.setTimeout(() => {
         setPlacement(null);
@@ -148,8 +151,7 @@ export function ToolShelf({ items, renderTool, renderPluginGlyph, active, direct
 
   useEffect(() => {
     if (!open) return;
-    void setChromeRaised(true);
-    return () => void setChromeRaised(false);
+    return raiseChrome();
   }, [open]);
 
   return (

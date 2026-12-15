@@ -2,15 +2,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PluginButtonView, closePluginPopup, openPluginPopup } from "../../lib/ipcApi";
 import { PluginFrame } from "../../plugin-page/PluginFrame";
-import { setChromeOverlayOpen } from "../../lib/chromeOverlay";
+import { raiseChrome } from "../../lib/chromeRaised";
 import { chromeHeightFor } from "../../lib/chromeMetrics";
 import { localizedTitle } from "../../lib/usePluginUi";
 import { useTabSystem } from "../../state/useTabSystem";
 import { PluginButton, PluginButtonIcon } from "./PluginButtons";
 import { PluginViewButton } from "./PluginView";
 import styles from "./PluginPopup.module.css";
+import toolbarStyles from "./Toolbar.module.css";
 
-const OVERLAY_ID = "pluginPopup";
 const GAP_PX = 6;
 const EDGE_PX = 8;
 const WIDTH_PX = 380;
@@ -142,15 +142,12 @@ export function PluginPopupButton({
       height = Math.min(HEIGHT_PX, window.innerHeight - top - EDGE_PX);
     }
     setPlacement({ left, top, height });
-    setChromeOverlayOpen(OVERLAY_ID, {
-      extraTop: top + height - chromeHeight,
-      top: direction === "right" ? top : 0,
-      radius: 12,
-      left,
-      right: left + WIDTH_PX,
-    });
-    return () => setChromeOverlayOpen(OVERLAY_ID, false);
   }, [open, direction, settings.tabLayout, settings.showBookmarksBar, settings.compactUi, settings.sidebarCollapsed]);
+
+  useEffect(() => {
+    if (!open) return;
+    return raiseChrome();
+  }, [open]);
 
   useEffect(
     () => () => {
@@ -193,6 +190,14 @@ export function PluginPopupButton({
         )}
     </div>
   );
+}
+
+// On the toolbar or in its shelf. A button that opens its page in a tab goes through its command, as before.
+export function PluginToolButton({ direction, ...props }: Omit<PluginPopupButtonProps, "className" | "showLabel">) {
+  if (props.button.action === "popup") {
+    return <PluginPopupButton {...props} direction={direction} className={toolbarStyles.navButton} />;
+  }
+  return <PluginButton {...props} />;
 }
 
 export function PluginStartButton(props: PluginPopupButtonProps) {

@@ -7,7 +7,9 @@ import { MediaButton } from "./MediaButton";
 import { OverflowMenu } from "./OverflowMenu";
 import { PictureInPictureButton } from "./PictureInPictureButton";
 import { TranslateButton } from "./TranslateButton";
-import { PluginButton, PluginButtonIcon, buttonsOf } from "./PluginButtons";import { usePluginUi } from "../../lib/usePluginUi";
+import { PluginButtonIcon, buttonsOf } from "./PluginButtons";
+import { PluginToolButton } from "./PluginPopup";
+import { usePluginUi } from "../../lib/usePluginUi";
 import { ToolShelf } from "./ToolShelf";
 import {
   AnyToolId,
@@ -288,7 +290,15 @@ export function Toolbar({
   ];
   const renderTool = (id: AnyToolId) => {
     const pluginTool = pluginToolById.get(id);
-    if (pluginTool) return <PluginButton pluginId={pluginTool.pluginId} button={pluginTool.button} />;
+    if (pluginTool) {
+      return (
+        <PluginToolButton
+          pluginId={pluginTool.pluginId}
+          button={pluginTool.button}
+          direction={part === "actions" ? "right" : "down"}
+        />
+      );
+    }
     switch (id) {
       case "downloads":
         return downloadsButton;
