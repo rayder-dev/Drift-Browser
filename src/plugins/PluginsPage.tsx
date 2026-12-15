@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Download, Loader2, Palette, Puzzle, RotateCw, Store, Trash2 } from "lucide-react";
 import { useTheme } from "../hooks/useTheme";
+import { listen } from "../lib/events";
 import {
   AvailablePlugin,
+  getSettings,
   InstalledPlugin,
   installAvailablePlugin,
   listAvailablePlugins,
@@ -12,6 +14,9 @@ import {
   setPluginEnabled,
   ThemeInfo,
   uninstallPlugin,
+  updateSettings,
+  WaitingPluginUpdate,
+  waitingPluginUpdates,
 } from "../lib/ipcApi";
 import { accentAt, installedThemes, onThemesChanged, startThemeRegistry, themeForColors } from "../lib/themePacks";
 import { ThemeCard } from "./ThemeCard";
@@ -138,7 +143,11 @@ export function PluginsPage() {
   const [checking, setChecking] = useState(false);
   const [installingRepo, setInstallingRepo] = useState<string | null>(null);
 
+  const [waiting, setWaiting] = useState<WaitingPluginUpdate[]>([]);
+  const [autoUpdate, setAutoUpdate] = useState<boolean | null>(null);
+
   function refresh() {
+    void waitingPluginUpdates().then(setWaiting).catch(() => {});
     void listPlugins()
       .then(setPlugins)
       .catch((e) => setError(String(e)))
@@ -146,6 +155,28 @@ export function PluginsPage() {
   }
 
   useEffect(refresh, []);
+
+  // An update can arrive while this page is open.
+  useEffect(() => {
+    const unlisten = listen("plugin-ui-changed", refresh);
+    return () => {
+      void unlisten.then((off) => off());
+    };
+  }, []);
+
+  useEffect(() => {
+    void getSettings().then((s) => setAutoUpdate(s.updatePlugins)).catch(() => {});
+  }, []);
+
+  async function handleAutoUpdate(on: boolean) {
+    setAutoUpdate(on);
+    try {
+      await updateSettings({ updatePlugins: on });
+    } catch (e) {
+      setAutoUpdate(!on);
+      setError(String(e));
+    }
+  }
 
   async function loadAvailable(force: boolean) {
     setChecking(true);
@@ -167,14 +198,18 @@ export function PluginsPage() {
       .finally(() => setAvailableLoaded(true));
   }, []);
 
-  async function handleInstallAvailable(item: AvailablePlugin) {
-    setInstallingRepo(item.repo);
+  async function handleInstall(repo: string, id: string, fail: (message: string) => void) {
+    const wasOn = plugins.some((p) => p.manifest.id === id && p.enabled);
+    setInstallingRepo(repo);
     setAvailableError(null);
+    setError(null);
     try {
-      await installAvailablePlugin(item.repo);
+      const installed = await installAvailablePlugin(repo);
       refresh();
+      // The new version asks for more, so it came switched off: ask now rather than leave it off unnoticed.
+      if (wasOn && !installed.enabled) setConfirmingId(id);
     } catch (e) {
-      setAvailableError(String(e));
+      fail(String(e));
     } finally {
       setInstallingRepo(null);
     }
@@ -302,7 +337,7 @@ export function PluginsPage() {
                       <button
                         className={card.button}
                         disabled={busy}
-                        onClick={() => void handleInstallAvailable(item)}
+                        onClick={() => void handleInstall(item.repo, item.manifest.id, setAvailableError)}
                       >
                         {busy ? (
                           <Loader2 size={14} strokeWidth={2.25} className={card.spin} />
@@ -321,12 +356,34 @@ export function PluginsPage() {
 
           {section === "installed" && (
           <section className={styles.section}>
-            {error && <div className={styles.error}>{error}</div>}
+            {error && <div className={styles.error}>{describeCatalogueError(error)}</div>}
+            {autoUpdate !== null && (
+              <div className={styles.autoUpdate}>
+                <div>
+                  <div>{t("Update extensions automatically")}</div>
+                  <div className={styles.autoUpdateHint}>
+                    {t("Once a day. A version that asks for new permissions waits for you.")}
+                  </div>
+                </div>
+                <label className={card.toggle}>
+                  <input
+                    type="checkbox"
+                    checked={autoUpdate}
+                    aria-label={t("Update extensions automatically")}
+                    onChange={(e) => void handleAutoUpdate(e.target.checked)}
+                  />
+                  <span className={card.toggleTrack} />
+                </label>
+              </div>
+            )}
             {loaded && plugins.length === 0 && <div className={styles.empty}>{t("No extensions installed.")}</div>}
             <div className={styles.list}>
-              {plugins.map((plugin) => (
+              {plugins.map((plugin) => {
+                const update = waiting.find((w) => w.id === plugin.manifest.id);
+                return (
                 <PluginCard
                   key={plugin.manifest.id}
+                  notice={update && t("Version {0} needs your permission", { 0: update.version })}
                   pluginId={plugin.manifest.id}
                   icon={plugin.manifest.icon}
                   name={pluginName(plugin.manifest)}
@@ -337,6 +394,15 @@ export function PluginsPage() {
                   enabled={plugin.enabled}
                   actions={
                     <>
+                      {update && (
+                        <button
+                          className={card.button}
+                          disabled={installingRepo === update.repo}
+                          onClick={() => void handleInstall(update.repo, update.id, setError)}
+                        >
+                          {installingRepo === update.repo ? t("Installing…") : t("Update")}
+                        </button>
+                      )}
                       {plugin.enabled && (
                         <button
                           className={card.iconButton}
@@ -367,7 +433,8 @@ export function PluginsPage() {
                     </>
                   }
                 />
-              ))}
+                );
+              })}
             </div>
           </section>
           )}

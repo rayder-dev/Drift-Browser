@@ -14,6 +14,7 @@ interface PluginCardProps {
   permissions: string[];
   enabled?: boolean;
   offer?: boolean;
+  notice?: string;
   actions: ReactNode;
 }
 
@@ -27,6 +28,7 @@ export function PluginCard({
   permissions,
   enabled,
   offer,
+  notice,
   actions,
 }: PluginCardProps) {
   return (
@@ -48,6 +50,8 @@ export function PluginCard({
           v{version}
           {author && <> · {author}</>}
         </div>
+
+        {notice && <p className={styles.notice}>{notice}</p>}
 
         {description && (
           <p className={styles.description} title={description}>

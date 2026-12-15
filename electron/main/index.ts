@@ -68,7 +68,7 @@ import { registerSettingsCommands } from "./commands/settings";
 import { ProfilesStore } from "./profiles/profiles";
 import { BrowserEngine } from "./engine/BrowserEngine";
 import { setGenieWanted } from "./engine/Genie";
-import { startUpdater } from "./updater/updater";
+import { startUpdater, updatesPossible } from "./updater/updater";
 import { registerAboutCommands } from "./commands/about";
 import { installErrorPages } from "./errorPages";
 import { noArgs } from "./ipc/validate";
@@ -297,6 +297,7 @@ if (!app.requestSingleInstanceLock()) {
       pageIndex,
       downloads: downloadsStore,
       downloadManager: downloads,
+      updatesPossible,
     });
     mark("before plugins");
     plugins.start();

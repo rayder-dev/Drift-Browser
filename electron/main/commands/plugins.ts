@@ -11,6 +11,7 @@ import type { DownloadsStore } from "../downloads/storage";
 import type { BrowserEngine } from "../engine/BrowserEngine";
 import type { HistoryStore } from "../history/storage";
 import { bool, noArgs, record, str } from "../ipc/validate";
+import { PluginUpdater } from "../plugins/autoUpdate";
 import { downloadLatest, listAvailable } from "../plugins/catalog";
 import { PluginHost, type PluginServices } from "../plugins/host";
 import { isCompatibleWith, isOlderVersion, isValidId, parseManifest, requiresNewerBrowser } from "../plugins/manifest";
@@ -38,6 +39,7 @@ export interface PluginDeps {
   pageIndex: PageIndexStore;
   downloads: DownloadsStore;
   downloadManager: DownloadManager;
+  updatesPossible: () => boolean;
 }
 
 export function pluginIdFromPageUrl(url: string): string | null {
@@ -168,6 +170,19 @@ export function registerPluginCommands(engine: BrowserEngine, deps: PluginDeps):
     ui.forget(id);
   };
 
+  const updater = new PluginUpdater({
+    store,
+    enabled: () => deps.settings.get().updatePlugins,
+    list: () => listAvailable(true, app.getVersion()),
+    download: downloadLatest,
+    stop: closeBackground,
+    start: (id) => host.spawn(id),
+    changed,
+    appVersion: app.getVersion(),
+  });
+  if (deps.updatesPossible()) updater.schedule();
+  engine.commands.register("waiting_plugin_updates", { allow: INTERNAL, validate: noArgs, handler: () => updater.waiting() });
+
   engine.commands.register("list_plugins", { allow: INTERNAL, validate: noArgs, handler: () => store.list() });
 
   engine.commands.register("list_available_plugins", {
@@ -200,6 +215,7 @@ export function registerPluginCommands(engine: BrowserEngine, deps: PluginDeps):
           }
           throw e;
         }
+        if (installed.enabled) host.spawn(manifest.id);
         changed();
         return installed;
       } finally {

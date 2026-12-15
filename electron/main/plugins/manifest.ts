@@ -130,6 +130,12 @@ export function isOlderVersion(candidate: string, installed: string): boolean {
   return !!c && !!i && compare(c, i) < 0;
 }
 
+// More permissions or more sites than the person agreed to when turning the old version on.
+export function asksForMore(before: PluginManifest, after: PluginManifest): boolean {
+  const sites = (m: PluginManifest) => m.contentScripts.flatMap((c) => c.matches);
+  return after.permissions.some((p) => !before.permissions.includes(p)) || sites(after).some((s) => !sites(before).includes(s));
+}
+
 export function requiresNewerBrowser(raw: string, appVersion: string): string | null {
   let value: unknown;
   try {

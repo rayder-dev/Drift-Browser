@@ -107,6 +107,7 @@ export interface Settings {
   genieEffect: boolean;
   mascotSeason: "auto" | "standard" | "winter" | "spring" | "summer" | "autumn";
   checkForUpdates: boolean;
+  updatePlugins: boolean;
   offlineGameBest: number;
   offlineGameSound: boolean;
   restoreWindowGeometry: boolean;
@@ -216,6 +217,7 @@ export function defaultSettings(): Settings {
     genieEffect: true,
     mascotSeason: "auto",
     checkForUpdates: true,
+    updatePlugins: true,
     offlineGameBest: 0,
     offlineGameSound: false,
     restoreWindowGeometry: true,

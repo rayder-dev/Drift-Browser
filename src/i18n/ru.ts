@@ -1756,6 +1756,9 @@ export const RU: Record<string, string> = {
   "Close the tabs it has just been shown": "Закрывать вкладки, которые ему только что показали",
   "Add a toolbar button, command palette entries and a page of its own": "Добавлять кнопку на панель, пункты в палитру команд и собственную страницу",
   "Read the stashed tabs the browser kept before this extension": "Читать отложенные вкладки, которые браузер хранил до этого расширения",
+  "Update extensions automatically": "Обновлять расширения автоматически",
+  "Once a day. A version that asks for new permissions waits for you.": "Раз в день. Версия, которой нужны новые права, дождётся вашего согласия.",
+  "Version {0} needs your permission": "Версии {0} нужно ваше разрешение",
   "This extension page is not available.": "Страница этого расширения недоступна.",
   "Extensions can now add a button to the toolbar, entries to the command palette (Ctrl+K) and a page of their own, open and close the tabs they have been shown, and read the stashed tabs the browser kept before. Each of these is a permission you confirm when you enable the extension.": "Расширения теперь могут добавлять кнопку на панель, пункты в палитру команд (Ctrl+K) и собственную страницу, открывать и закрывать показанные им вкладки и читать отложенные вкладки, которые браузер хранил раньше. Каждая из этих возможностей – разрешение, которое вы подтверждаете при включении расширения.",
 };

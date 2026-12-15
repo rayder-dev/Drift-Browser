@@ -104,6 +104,7 @@ export const FALLBACK_SETTINGS: Settings = {
   genieEffect: true,
   mascotSeason: "auto",
   checkForUpdates: true,
+  updatePlugins: true,
   restoreWindowGeometry: true,
   windowGeometry: null,
   warnClosingMultipleTabs: true,

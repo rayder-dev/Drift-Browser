@@ -115,3 +115,23 @@
   background: var(--accent, #5b8cff);
   color: var(--on-accent, #fff);
 }
+
+.autoUpdate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.autoUpdateHint {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.autoUpdate > label {
+  flex: none;
+}

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { readJson, writeAtomic } from "../storage/atomicFile";
-import { isSafeRelativeFile, isValidId, parseManifest, validateManifest, type PluginManifest, type PluginPermission } from "./manifest";
+import { asksForMore, isSafeRelativeFile, isValidId, parseManifest, validateManifest, type PluginManifest, type PluginPermission } from "./manifest";
 
 const MAX_STORAGE_BYTES = 5 * 1024 * 1024;
 
@@ -109,7 +109,12 @@ export class PluginsStore {
       fs.rmSync(staging, { recursive: true, force: true });
       throw new Error(`couldn't install: ${(e as Error).message}`);
     }
-    const plugin: InstalledPlugin = { manifest, enabled: false, grantedPermissions: [] };
+    // A new version that asks for nothing new stays as the person left it; anything else has to be turned on again.
+    const before = this.installed.find((p) => p.manifest.id === manifest.id);
+    const plugin: InstalledPlugin =
+      before?.enabled && !asksForMore(before.manifest, manifest)
+        ? { manifest, enabled: true, grantedPermissions: before.grantedPermissions.filter((p) => manifest.permissions.includes(p)) }
+        : { manifest, enabled: false, grantedPermissions: [] };
     this.installed = this.installed.filter((p) => p.manifest.id !== manifest.id);
     this.dropUnreadable(manifest.id);
     this.installed.push(plugin);

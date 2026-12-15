@@ -493,6 +493,16 @@ export function installAvailablePlugin(repo: string): Promise<InstalledPlugin> {
   return invoke("install_available_plugin", { repo });
 }
 
+export interface WaitingPluginUpdate {
+  id: string;
+  repo: string;
+  version: string;
+}
+
+export function waitingPluginUpdates(): Promise<WaitingPluginUpdate[]> {
+  return invoke("waiting_plugin_updates");
+}
+
 export function setPluginEnabled(id: string, enabled: boolean): Promise<InstalledPlugin> {
   return invoke("set_plugin_enabled", { id, enabled });
 }
@@ -762,6 +772,7 @@ export interface Settings {
   genieEffect: boolean;
   mascotSeason: MascotSeason;
   checkForUpdates: boolean;
+  updatePlugins: boolean;
 
   restoreWindowGeometry: boolean;
   windowGeometry: WindowGeometry | null;
