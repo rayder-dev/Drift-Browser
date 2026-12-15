@@ -6,6 +6,7 @@ import { ContentScriptNonces, PendingRequests, REPLY_TIMEOUT_MS } from "./bridge
 import { earlyScriptSource, runsEarly, type EarlyScript } from "./earlyScripts";
 import { urlMatchesPattern, type PluginPermission } from "./manifest";
 import type { InstalledPlugin, PluginsStore } from "./store";
+import { keepResponsive } from "./priority";
 import { CHROME_OWNER, PluginUiState, type PaletteItem } from "./ui";
 import { backgroundScriptWrapper, contentScriptWrapper } from "./wrappers";
 
@@ -292,6 +293,8 @@ export class PluginHost {
     await this.ready.get(pluginId);
     const view = this.views.get(pluginId);
     if (!view || view.webContents.isDestroyed()) throw new Error("the extension's background page is not running");
+    // Each time, because Chromium may lower it again.
+    keepResponsive(view.webContents.getOSProcessId());
     const code = `window.__driftDeliver && window.__driftDeliver(${JSON.stringify(event)}, ${JSON.stringify(payload ?? null)});`;
     void view.webContents.executeJavaScript(code).catch(() => undefined);
   }
