@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { listen } from "../lib/events";
 import {
   PluginPageInfo,
@@ -7,7 +7,7 @@ import {
   pluginPageSend,
   pluginPageStorageGet,
 } from "../lib/ipcApi";
-import { getUiLanguage, t } from "../i18n";
+import { getUiLanguage, subscribeUiLanguage, t } from "../i18n";
 import { localizedTitle } from "../lib/usePluginUi";
 import { answerCall, parseFrameMessage, ShellApi, THEME_VARS } from "./protocol";
 import styles from "./PluginPage.module.css";
@@ -26,6 +26,7 @@ export function PluginFrame({ pluginId, themeKey }: PluginFrameProps) {
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const [info, setInfo] = useState<PluginPageInfo | null>(null);
   const [failed, setFailed] = useState(false);
+  const language = useSyncExternalStore(subscribeUiLanguage, getUiLanguage);
 
   useEffect(() => {
     pluginPageInfo()
@@ -73,7 +74,7 @@ export function PluginFrame({ pluginId, themeKey }: PluginFrameProps) {
       cancelled = true;
       cancelAnimationFrame(frame);
     };
-  }, [info, themeKey]);
+  }, [info, themeKey, language]);
 
   function post(message: unknown) {
     frameRef.current?.contentWindow?.postMessage(message, "*");
@@ -121,7 +122,7 @@ export function PluginFrame({ pluginId, themeKey }: PluginFrameProps) {
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => sendInitRef.current());
     return () => window.cancelAnimationFrame(frame);
-  }, [themeKey]);
+  }, [themeKey, language]);
 
   useEffect(() => {
     const unlisten = listen<{ pluginId: string; key: string }>("plugin-storage-changed", (event) => {
