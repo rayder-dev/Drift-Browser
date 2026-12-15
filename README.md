@@ -15,7 +15,7 @@ A desktop web browser built on Electron (Chromium), React and TypeScript. Interf
 - **Translation** of pages on your own computer ([Bergamot](https://github.com/browsermt/bergamot-translator));
   language models are downloaded when first needed.
 - **Bookmarks and history:** folders, a password-locked hidden section, import and export, search of page text.
-- **Downloads,** including video through yt-dlp, which is downloaded when first needed.
+- **Downloads** with a page of their own: pause, resume, search.
 - Reading mode, screenshots, developer tools panel, themes, plugins, encrypted backup and sync between devices.
 
 ## Status
