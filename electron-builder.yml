@@ -25,6 +25,7 @@ win:
     - target: nsis
       arch: x64
 nsis:
+  artifactName: ${productName}-${version}-Windows-Setup.${ext}
   oneClick: true
   perMachine: false
   deleteAppDataOnUninstall: false
@@ -36,6 +37,10 @@ linux:
   target:
     - AppImage
     - deb
+appImage:
+  artifactName: ${productName}-${version}-Linux.${ext}
+deb:
+  artifactName: ${productName}-${version}-Linux.${ext}
 
 mac:
   category: public.app-category.productivity
