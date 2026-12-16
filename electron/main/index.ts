@@ -376,7 +376,7 @@ if (!app.requestSingleInstanceLock()) {
     mark("window created, chrome loaded");
     onSecondInstance = handleLaunch;
     for (const argv of earlyLaunches.splice(0)) handleLaunch(argv);
-    startUpdater({ enabled: () => settings.get().checkForUpdates, language: () => settings.resolvedUiLanguage(), window: () => engine.windows.all()[0]?.base });
+    startUpdater({ enabled: () => settings.get().checkForUpdates });
     if (g?.maximized) win.base.maximize();
     if (process.env.DRIFT_SHOT) {
       const { runShot } = await import("./smoke");

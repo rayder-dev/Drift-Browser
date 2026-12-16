@@ -1669,7 +1669,8 @@ export type UpdateState =
   | { kind: "checking" }
   | { kind: "up-to-date" }
   | { kind: "downloading"; version: string; percent: number }
-  | { kind: "ready"; version: string }
+  | { kind: "ready"; version: string; postponed: boolean }
+  | { kind: "installing"; version: string }
   | { kind: "error"; message: string };
 
 export function getUpdateState(): Promise<UpdateState> {
@@ -1686,6 +1687,10 @@ export function checkForUpdatesNow(): Promise<void> {
 
 export function installUpdateNow(): Promise<void> {
   return invoke("install_update_now");
+}
+
+export function postponeUpdate(): Promise<void> {
+  return invoke("postpone_update");
 }
 
 export function getDefaultBrowser(): Promise<boolean> {

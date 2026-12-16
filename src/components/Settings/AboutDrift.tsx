@@ -43,6 +43,8 @@ function updateText(state: UpdateState): string {
       return `${t("Restart to update Drift to")} ${state.version}`;
     case "error":
       return t("Couldn’t check for updates");
+    case "installing":
+      return t("Drift will close and open again in a few seconds.");
   }
 }
 
@@ -86,7 +88,7 @@ export function AboutDrift() {
     }, () => {});
   };
 
-  const canCheck = update.kind !== "unavailable" && update.kind !== "checking" && update.kind !== "downloading" && update.kind !== "ready";
+  const canCheck = update.kind !== "unavailable" && update.kind !== "checking" && update.kind !== "downloading" && update.kind !== "ready" && update.kind !== "installing";
 
   return (
     <div className={styles.stack}>

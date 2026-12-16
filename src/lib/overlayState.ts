@@ -27,11 +27,13 @@ export function useOverlayOpen(kind: string): boolean {
   return open;
 }
 
+const NOT_A_MENU = new Set(["tab-preview", "update-ready"]);
+
 export function useAnyOverlayOpen(): boolean {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const unlistenOpened = listen<OverlayOpenPayload>("overlay-opened", (event) => setOpen(event.payload.kind !== "tab-preview"));
+    const unlistenOpened = listen<OverlayOpenPayload>("overlay-opened", (event) => setOpen(!NOT_A_MENU.has(event.payload.kind)));
     const unlistenClosed = listen("overlay-closed", () => setOpen(false));
     return () => {
       unlistenOpened.then((fn) => fn());

@@ -4,6 +4,7 @@ import { getCurrentWindow } from "@ipc/window";
 import {
   Session,
   TabInfo,
+  UpdateState,
   WorkspaceGroupData,
   WorkspaceTab,
   getHistory,
@@ -865,6 +866,15 @@ export function TabSystemProvider({ children }: { children: ReactNode }) {
       warn: settings.warnClosingMultipleTabs,
     };
   });
+  const updatingRef = useRef(false);
+  useEffect(() => {
+    const unlisten = listen<UpdateState>("update-state", (event) => {
+      updatingRef.current = event.payload.kind === "installing";
+    });
+    return () => {
+      unlisten.then((fn) => fn());
+    };
+  }, []);
   useEffect(() => {
     const appWindow = getCurrentWindow();
     let unlisten: (() => void) | undefined;
@@ -881,7 +891,7 @@ export function TabSystemProvider({ children }: { children: ReactNode }) {
         closing = true;
         event.preventDefault();
 
-        if (closeGuardRef.current.warn && closeGuardRef.current.tabCount > 1) {
+        if (!updatingRef.current && closeGuardRef.current.warn && closeGuardRef.current.tabCount > 1) {
           const confirmed = await askBeforeClosing(closeGuardRef.current.tabCount).catch(
             () => true,
           );

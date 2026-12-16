@@ -1204,6 +1204,12 @@ export const RU: Record<string, string> = {
   "Engine": "Движок",
   "System": "Система",
   "Restart": "Перезапустить",
+  "is ready": "готов",
+  "is being installed": "устанавливается",
+  "It will be installed when you close the browser, or right now if you restart.":
+    "Установится, когда вы закроете браузер. Или прямо сейчас, если перезапустить.",
+  "Drift will close and open again in a few seconds.": "Drift закроется и через несколько секунд откроется снова.",
+  "Later": "Позже",
   "Check for updates": "Проверить обновления",
   "Open-source licences": "Лицензии открытого ПО",
   Show: "Показать",

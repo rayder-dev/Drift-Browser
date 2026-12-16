@@ -87,7 +87,7 @@ export function registerOverlayCommands(engine: BrowserEngine): void {
     validate: noArgs,
     handler: (_a, ctx) => {
       const win = engine.windowOf(ctx.sender);
-      if (win) engine.overlays.hide(win);
+      if (win) engine.overlays.closeMenus(win);
     },
   });
 

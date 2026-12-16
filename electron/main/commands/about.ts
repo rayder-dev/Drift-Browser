@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import type { BrowserEngine } from "../engine/BrowserEngine";
 import { noArgs } from "../ipc/validate";
-import { checkForUpdatesNow, installUpdateNow, onUpdateState, updateState } from "../updater/updater";
+import { checkForUpdatesNow, installUpdateNow, onUpdateState, postponeUpdate, updateState } from "../updater/updater";
 
 const UI = ["internal"] as const;
 
@@ -46,9 +46,10 @@ export function registerAboutCommands(engine: BrowserEngine): void {
       os: systemName(),
     }),
   });
-  engine.commands.register("get_update_state", { allow: UI, validate: noArgs, handler: () => updateState() });
+  engine.commands.register("get_update_state", { allow: ["internal", "chrome"], validate: noArgs, handler: () => updateState() });
   engine.commands.register("check_for_updates_now", { allow: UI, validate: noArgs, handler: () => checkForUpdatesNow() });
-  engine.commands.register("install_update_now", { allow: UI, validate: noArgs, handler: () => installUpdateNow() });
+  engine.commands.register("install_update_now", { allow: ["internal", "overlay"], validate: noArgs, handler: () => installUpdateNow() });
+  engine.commands.register("postpone_update", { allow: ["overlay"], validate: noArgs, handler: () => postponeUpdate() });
   engine.commands.register("open_licenses", {
     allow: UI,
     validate: noArgs,

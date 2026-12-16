@@ -11,6 +11,7 @@ import { lastPointer } from "./lib/dragGhost";
 import { useNavigation } from "./hooks/useNavigation";
 import { useAdblockStats } from "./hooks/useAdblockStats";
 import { useAdblockWall } from "./hooks/useAdblockWall";
+import { useUpdateCard } from "./hooks/useUpdateCard";
 import { useZoom } from "./hooks/useZoom";
 import { useGlobalShortcuts } from "./hooks/useGlobalShortcuts";
 import { useResetOnChange } from "./hooks/useResetOnChange";
@@ -889,6 +890,8 @@ function AppShell() {
   useEffect(() => {
     if (anyModalOpen) void hideOverlay();
   }, [anyModalOpen]);
+
+  useUpdateCard({ right: pageRight, top: chromeHeight, blocked: anyModalOpen || pageFullscreen || dragging || closingTabCount !== null });
 
   const closePromptOpen = useOverlayOpen("close-window");
   const closePromptShown = useRef(false);

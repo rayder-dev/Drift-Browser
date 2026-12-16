@@ -3,7 +3,9 @@ import { lockUiNavigation } from "../security";
 import type { SessionManager } from "./SessionManager";
 import type { DriftWindow } from "./WindowManager";
 
-const STAYS_OPEN_ON_PAGE_CLICK = new Set(["find", "permission-prompt"]);
+const STAYS_OPEN_ON_PAGE_CLICK = new Set(["find", "permission-prompt", "update-ready"]);
+
+const NOT_A_MENU = new Set(["update-ready"]);
 
 const EDGE = 8;
 
@@ -57,6 +59,7 @@ export class OverlayManager {
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
+        focusOnNavigation: false,
         preload: this.uiPreload,
       },
     });
@@ -126,6 +129,10 @@ export class OverlayManager {
     const wasOpen = win.overlayKind !== null;
     win.overlayKind = null;
     if (wasOpen || win.overlay) win.sendToBoth("overlay-closed", null);
+  }
+
+  closeMenus(win: DriftWindow): void {
+    if (win.overlayKind === null || !NOT_A_MENU.has(win.overlayKind)) this.hide(win);
   }
 
   dismissOnPageClick(win: DriftWindow): void {

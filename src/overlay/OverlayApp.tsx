@@ -25,6 +25,7 @@ import { TranslatePanel, TranslatePayload } from "./panels/TranslatePanel";
 import { AddressContextMenuPanel, AddressContextPayload } from "./panels/AddressContextMenuPanel";
 import { NewTabMenuPanel } from "./panels/NewTabMenuPanel";
 import { AdblockWallPanel, AdblockWallPayload } from "./panels/AdblockWallPanel";
+import { UpdatePanel, type UpdateCardPayload } from "./panels/UpdatePanel";
 import { NavHistoryPanel, NavHistoryPayload } from "./panels/NavHistoryPanel";
 import { SearchEnginePanel, SearchEnginePayload } from "./panels/SearchEnginePanel";
 import { TabPreviewPanel, TabPreviewPayload } from "./panels/TabPreviewPanel";
@@ -87,9 +88,9 @@ export function OverlayApp() {
   );
 }
 
-const FIXED_KINDS = new Set(["translate", "shortcuts", "close-window", "notice", "fullscreen-hint", "find", "theme", "site-permissions", "media", "address-suggestions", "qr-code", "tab-preview", "screenshot-area", "search-engine"]);
+const FIXED_KINDS = new Set(["update-ready", "translate", "shortcuts", "close-window", "notice", "fullscreen-hint", "find", "theme", "site-permissions", "media", "address-suggestions", "qr-code", "tab-preview", "screenshot-area", "search-engine"]);
 
-const CALM_KINDS = new Set(["screenshot-area", "tab-preview", "address-suggestions", "find", "address-context", "new-tab-menu", "adblock-wall", "close-window", "notice", "fullscreen-hint", "permission-prompt"]);
+const CALM_KINDS = new Set(["update-ready", "screenshot-area", "tab-preview", "address-suggestions", "find", "address-context", "new-tab-menu", "adblock-wall", "close-window", "notice", "fullscreen-hint", "permission-prompt"]);
 
 const STABLE_SIZE_KINDS = new Set(["theme"]);
 
@@ -233,6 +234,8 @@ function renderPanel(kind: string | null, payload: unknown, theme: ThemeMenuProp
       return payload ? <SuggestionsPanel payload={payload as SuggestionsPayload} /> : null;
     case "permission-prompt":
       return payload ? <PermissionPromptPanel payload={payload as PermissionPromptPayload} /> : null;
+    case "update-ready":
+      return payload ? <UpdatePanel payload={payload as UpdateCardPayload} /> : null;
     case "site-permissions":
       return payload ? <SitePermissionsPanel payload={payload as SitePermissionsPayload} /> : null;
     case "profiles":
